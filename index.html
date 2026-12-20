@@ -22,7 +22,7 @@ dialog{color:inherit;border:0;padding:23px;border-radius:18px;width:min(540px,96
 body[data-tech="yes"] #lab-tech{background:#e1f8ed;border-color:#9fdcc2;color:#0b6649}
 /* Deleting is for the lab technicians and the admin. The server enforces this too. */
 body:not([data-tech="yes"]) dialog .danger,
-body:not([data-tech="yes"]) button[aria-label=Delete]{display:none}
+body:not([data-tech="yes"]) button[aria-label^="Delete"]{display:none}
 @media(max-width:760px){#lab-bar{padding:12px;gap:8px}#lab-bar button{flex:1;padding:0 8px;font-size:12px}}
 </style>
 <script src="config.js"></script>
