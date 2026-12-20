@@ -29,6 +29,7 @@ body[data-tech="yes"] #lab-tech{background:#e1f8ed;border-color:#9fdcc2;color:#0
 /* Deleting is for the lab technicians and the admin. The server enforces this too. */
 body:not([data-tech="yes"]) dialog .danger,
 body:not([data-tech="yes"]) button[aria-label^="Delete"]{display:none}
+#lab-signin[hidden]{display:none}
 #lab-signin{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
   border-top:1px solid #eef2f8;padding-top:12px;margin-top:2px}
 #lab-signin input{font:inherit;font-size:13px;color:#142c50;border:1px solid #d8e0ec;border-radius:9px;
