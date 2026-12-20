@@ -44,54 +44,38 @@ records who last touched it.
 Only the owner of this GitHub repository can change or remove the website
 itself. Teachers only ever get the public link.
 
-## Switching on the shared database
+## The shared database
 
-Until this is done, the page still works, but each browser keeps its own copy
-and nothing is shared. Four steps, about five minutes, all free:
+The site is already connected and live. Data lives in a Google Sheet named
+**ISE Science Lab Database**, in mohamed.gamal@isegypt.org's Drive, reached
+through an Apps Script web app. A teacher files a request, the technician sees
+it on the next refresh, at most 30 seconds later. No uploads, no downloads,
+no Google login for teachers.
 
-1. Create a new Google Sheet (any name).
-2. In that sheet: **Extensions → Apps Script**. Delete whatever is in the
-   editor and paste the whole of [`backend/Code.gs`](backend/Code.gs). Save.
-3. **Project Settings → Script Properties → Add script property**: name
-   `STAFF`, value = this JSON on one line, with codes of your choosing:
+Each person's code is kept in the script's `STAFF` property
+(Apps Script → Project Settings → Script Properties). To add or remove a
+technician, or change one code, edit that one property — nothing in this
+repository needs touching.
 
-   ```json
-   {"mohamed.gamal@isegypt.org":{"code":"CHANGE-ME","role":"admin"},
-    "marina.emad@isegypt.org":{"code":"CHANGE-ME","role":"technician"},
-    "samia.mamdouh@isegypt.org":{"code":"CHANGE-ME","role":"technician"}}
-   ```
+The web app is deployed with *Who has access: Anyone*, which is what lets
+teachers write without signing in to Google. The URL in `config.js` is the
+only thing protecting it, so share it the way you share the page link, and
+keep the `STAFF` codes to the three people above.
 
-   Save. To add or remove a technician later, edit this one property.
-4. **Deploy → New deployment → Web app**. Set *Execute as* **Me** and
-   *Who has access* **Anyone**. Deploy, authorise, and copy the
-   `https://script.google.com/macros/s/..../exec` URL.
-
-Then paste that URL into [`config.js`](config.js):
-
-```js
-window.ISELabConfig = {
-  apiUrl: "https://script.google.com/macros/s/..../exec"
-};
-```
-
-Commit the file. From that moment everyone shares one live list — a teacher
-files a request and the technician sees it on the next refresh, at most 30
-seconds later. No uploads, no downloads.
-
-Note: *Who has access: Anyone* is what lets teachers write without a Google
-login. The URL is the only thing protecting it, so share it the same way you
-share the page link, and keep the `STAFF` codes to the three people above.
+If the database is ever unreachable, the page falls back to
+`data/inventory.json` and this browser's own copy, and says so in the status
+bar. **Backup** downloads the whole database as JSON at any time.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page shell, the technician sign-in and the loader |
-| `config.js` | The one line to edit: the shared database URL |
+| `config.js` | The shared database URL |
 | `store.js` | Talks to the database, or to this browser when none is set |
 | `app.js` | The application bundle |
-| `backend/Code.gs` | The Google Apps Script to paste into the Sheet |
-| `data/inventory.json` | Starter catalogue, used only before the database is on |
+| `backend/Code.gs` | Source of the Apps Script running behind the Sheet |
+| `data/inventory.json` | Fallback catalogue, used only if the database is unreachable |
 
 ### Record fields
 
