@@ -11,6 +11,12 @@ dialog{color:inherit;border:0;padding:23px;border-radius:18px;width:min(540px,96
   <span id="lab-info">Loading…</span>
   <button type="button" id="lab-tech">Staff sign in</button>
   <button type="button" id="lab-backup" title="Download a JSON backup of everything">Backup</button>
+  <form id="lab-signin" hidden>
+    <input type="email" id="lab-email" placeholder="name@isegypt.org" autocomplete="username" required>
+    <input type="password" id="lab-code" placeholder="Your code" autocomplete="current-password" required>
+    <button class="go">Sign in</button>
+    <button type="button" id="lab-cancel">Cancel</button>
+  </form>
 </div>
 <style>
 #lab-bar{width:min(1180px,92%);margin:0 auto 34px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -23,7 +29,14 @@ body[data-tech="yes"] #lab-tech{background:#e1f8ed;border-color:#9fdcc2;color:#0
 /* Deleting is for the lab technicians and the admin. The server enforces this too. */
 body:not([data-tech="yes"]) dialog .danger,
 body:not([data-tech="yes"]) button[aria-label^="Delete"]{display:none}
-@media(max-width:760px){#lab-bar{padding:12px;gap:8px}#lab-bar button{flex:1;padding:0 8px;font-size:12px}}
+#lab-signin{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  border-top:1px solid #eef2f8;padding-top:12px;margin-top:2px}
+#lab-signin input{font:inherit;font-size:13px;color:#142c50;border:1px solid #d8e0ec;border-radius:9px;
+  background:white;padding:0 13px;height:38px;flex:1;min-width:170px}
+#lab-signin .go{background:#185edc;color:white;border-color:#185edc}
+#lab-signin .go:hover{background:#1452c0}
+@media(max-width:760px){#lab-bar{padding:12px;gap:8px}#lab-bar button{flex:1;padding:0 8px;font-size:12px}
+  #lab-signin input{min-width:100%}}
 </style>
 <script src="config.js"></script>
 <script src="store.js"></script>
@@ -41,6 +54,8 @@ body:not([data-tech="yes"]) button[aria-label^="Delete"]{display:none}
       : 'Staff sign in';
   }
 
+  var form = document.getElementById('lab-signin');
+
   techBtn.addEventListener('click', function () {
     if (document.body.dataset.tech === 'yes') {
       sessionStorage.removeItem('ISE-lab-email');
@@ -49,14 +64,25 @@ body:not([data-tech="yes"]) button[aria-label^="Delete"]{display:none}
       setTech('');
       return;
     }
-    var email = prompt('Staff email (lab technician or admin):');
-    if (!email) return;
-    var code = prompt('Your code:');
-    if (!code) return;
-    sessionStorage.setItem('ISE-lab-email', email.trim().toLowerCase());
+    form.hidden = !form.hidden;
+    if (!form.hidden) document.getElementById('lab-email').focus();
+  });
+
+  document.getElementById('lab-cancel').addEventListener('click', function () {
+    form.hidden = true;
+  });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var email = document.getElementById('lab-email').value.trim().toLowerCase();
+    var code = document.getElementById('lab-code').value;
+    if (!email || !code) return;
+    sessionStorage.setItem('ISE-lab-email', email);
     sessionStorage.setItem('ISE-lab-code', code);
     window.ISELabCode = code;
-    setTech(email.trim().toLowerCase());
+    setTech(email);
+    form.reset();
+    form.hidden = true;
   });
 
   window.ISELabCode = sessionStorage.getItem('ISE-lab-code') || '';
