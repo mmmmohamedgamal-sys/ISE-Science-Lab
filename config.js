@@ -9,5 +9,5 @@
 //   https://script.google.com/macros/s/AKfycb..../exec
 // ---------------------------------------------------------------------------
 window.ISELabConfig = {
-  apiUrl: ""
+  apiUrl: "https://script.google.com/macros/s/AKfycbyiPKmZFGARBhou9KOba3sIPOZqggnww_CqWlwTvXpO8GE7Z-IB3dST0j9M2m1iOZc2TA/exec"
 };
