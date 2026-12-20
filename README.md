@@ -2,57 +2,83 @@
 
 International School of Egypt — Science Lab Management System.
 
-A single-page log of what the science lab holds, plus requests for what is
-missing. Teachers open the link and browse; the lab technician keeps the
-catalogue up to date.
-
 **Live page:** https://mmmmohamedgamal-sys.github.io/ISE-Science-Lab/
+
+A shared log of what the science lab holds, plus a place for teachers to write
+down the materials they need so the lab technician sees them.
 
 ## What it does
 
 - **Inventory** — every item with category, quantity, reorder level, location,
   expiry date and notes.
-- **Requests** — what a teacher needs, who asked for it and by when. The
-  technician marks an item *Receive* once it arrives.
+- **Needed supplies** — a teacher opens the page, writes the chemical or
+  equipment they need, their name and the date they need it by. It shows up on
+  the technician's screen. The technician presses **Receive** once it arrives
+  and the item moves into the inventory.
 - **Filters** — All items / Low stock / Expiring soon / Expired, plus search.
 - **CSV export** — for either tab, for ordering or reporting.
 
-## How the shared catalogue works
+## Who can do what
 
-The page is static (GitHub Pages), so there is no server and no login. The
-shared list lives in [`data/inventory.json`](data/inventory.json):
+| | Teachers | Lab technician |
+| --- | --- | --- |
+| See everything | yes | yes |
+| Add an item or a request | yes | yes |
+| Edit a record | yes | yes |
+| **Delete a record** | no | yes, after entering the technician code |
 
-1. When anyone opens the page, it loads `data/inventory.json` and shows it.
-2. Edits made in the browser stay in that browser only.
-3. To publish changes for everyone, the technician clicks
-   **Download catalogue file**, then uploads the downloaded `inventory.json`
-   over `data/inventory.json` in this repository (Add file → Upload files, or
-   drag it onto the file on GitHub) and commits.
-4. Everyone else gets the new version on their next visit, or by clicking
-   **Reload shared catalogue**.
+Deleting is blocked in the page *and* refused by the server, so the code is a
+real control, not just a hidden button.
 
-Items a person added locally that are not in the committed file are kept, so
-nothing is lost when a new version arrives.
+Only the owner of this GitHub repository can change or remove the website
+itself. Teachers only ever get the public link.
+
+## Switching on the shared database
+
+Until this is done, the page still works, but each browser keeps its own copy
+and nothing is shared. Four steps, about five minutes, all free:
+
+1. Create a new Google Sheet (any name).
+2. In that sheet: **Extensions → Apps Script**. Delete whatever is in the
+   editor and paste the whole of [`backend/Code.gs`](backend/Code.gs). Save.
+3. **Project Settings → Script Properties → Add script property**: name
+   `TECH_CODE`, value = the code you give the lab technicians. Save.
+4. **Deploy → New deployment → Web app**. Set *Execute as* **Me** and
+   *Who has access* **Anyone**. Deploy, authorise, and copy the
+   `https://script.google.com/macros/s/..../exec` URL.
+
+Then paste that URL into [`config.js`](config.js):
+
+```js
+window.ISELabConfig = {
+  apiUrl: "https://script.google.com/macros/s/..../exec"
+};
+```
+
+Commit the file. From that moment everyone shares one live list — a teacher
+files a request and the technician sees it on the next refresh, at most 30
+seconds later. No uploads, no downloads.
+
+Note: *Who has access: Anyone* is what lets teachers write without a Google
+login. The URL is the only thing protecting it, so share it the same way you
+share the page link, and keep `TECH_CODE` to the technicians.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page shell, styles and the catalogue loader |
+| `index.html` | Page shell, the technician sign-in and the loader |
+| `config.js` | The one line to edit: the shared database URL |
+| `store.js` | Talks to the database, or to this browser when none is set |
 | `app.js` | The application bundle |
-| `data/inventory.json` | The shared catalogue (`version`, `updated`, `items`) |
+| `backend/Code.gs` | The Google Apps Script to paste into the Sheet |
+| `data/inventory.json` | Starter catalogue, used only before the database is on |
 
 ### Record fields
 
 `id`, `rev`, `name`, `cat`, `qty`, `unit`, `min`, `location`, `expiry`,
 `notes`, `needed`, `teacher`, `due`, `status`
 
-`needed: true` makes a record a request rather than a stock item.
-
-## Next step if teachers should edit directly
-
-A static page cannot accept writes from visitors. To let several people add
-items without committing a file, the catalogue needs a small backend — a
-Google Sheet with Apps Script, Supabase or Firebase are the usual low-cost
-options. The app already talks to a single storage function, so swapping it
-out is a contained change.
+`needed: true` makes a record a teacher request rather than a stock item.
+Every save carries `rev`, so if two people edit the same record at once the
+second one is told to refresh instead of silently overwriting the first.
