@@ -11,11 +11,31 @@
 
 var SHEET = 'items';
 var FIELDS = ['id', 'rev', 'name', 'cat', 'qty', 'unit', 'min', 'location',
-              'expiry', 'notes', 'needed', 'teacher', 'due', 'status'];
+              'expiry', 'notes', 'needed', 'teacher', 'due', 'status', 'by'];
 
-/** Set this once: Project Settings -> Script Properties -> TECH_CODE */
-function techCode_() {
-  return PropertiesService.getScriptProperties().getProperty('TECH_CODE') || '';
+/**
+ * Staff who are allowed to delete. Set this once in
+ * Project Settings -> Script Properties -> STAFF, as JSON:
+ *
+ *   {"mohamed.gamal@isegypt.org":{"code":"...","role":"admin"},
+ *    "marina.emad@isegypt.org":{"code":"...","role":"technician"},
+ *    "samia.mamdouh@isegypt.org":{"code":"...","role":"technician"}}
+ *
+ * Give each person their own code so a leaked one can be changed alone.
+ */
+function staff_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty('STAFF') || '{}');
+  } catch (err) {
+    return {};
+  }
+}
+
+/** Returns the staff role for these credentials, or '' for anyone else. */
+function roleOf_(email, code) {
+  var person = staff_()[String(email || '').trim().toLowerCase()];
+  if (!person || !code) return '';
+  return String(person.code) === String(code) ? (person.role || 'technician') : '';
 }
 
 function sheet_() {
@@ -66,10 +86,13 @@ function doPost(e) {
   }
   try {
     var rec = JSON.parse(e.postData.contents);
-    var code = String(rec.code || '');
+    var role = roleOf_(rec.email, rec.code);
+    var actor = role ? String(rec.email).trim().toLowerCase() : (rec.teacher || 'teacher');
     delete rec.code;
+    delete rec.email;
 
-    if (rec.remove && code !== techCode_()) return json_({ status: 403 });
+    // Only a signed-in technician or the admin may delete.
+    if (rec.remove && !role) return json_({ status: 403 });
 
     var sh = sheet_();
     var rows = sh.getLastRow() < 2
@@ -92,6 +115,7 @@ function doPost(e) {
 
     rec.id = rec.id || Utilities.getUuid();
     rec.rev = (Number(rec.rev) || 0) + 1;
+    rec.by = actor;
     var line = FIELDS.map(function (f) { return rec[f] === undefined ? '' : rec[f]; });
     if (at === -1) sh.appendRow(line);
     else sh.getRange(at + 2, 1, 1, FIELDS.length).setValues([line]);

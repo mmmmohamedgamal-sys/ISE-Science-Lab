@@ -20,15 +20,26 @@ down the materials they need so the lab technician sees them.
 
 ## Who can do what
 
-| | Teachers | Lab technician |
-| --- | --- | --- |
-| See everything | yes | yes |
-| Add an item or a request | yes | yes |
-| Edit a record | yes | yes |
-| **Delete a record** | no | yes, after entering the technician code |
+| | Teachers | Lab technicians | Admin |
+| --- | --- | --- | --- |
+| See everything | yes | yes | yes |
+| Add an item or a request | yes | yes | yes |
+| Edit a record | yes | yes | yes |
+| **Delete a record** | no | yes, after signing in | yes, after signing in |
 
-Deleting is blocked in the page *and* refused by the server, so the code is a
-real control, not just a hidden button.
+Staff accounts:
+
+| Person | Email | Role |
+| --- | --- | --- |
+| Mohamed Gamal | mohamed.gamal@isegypt.org | Admin |
+| Marina Emad | marina.emad@isegypt.org | Lab technician |
+| Samia Mamdouh | samia.mamdouh@isegypt.org | Lab technician |
+
+Each gets their own code, so one can be changed without touching the others.
+Teachers need no sign-in at all — they just open the link, browse and file
+requests. Deleting is hidden in the page *and* refused by the server, so the
+sign-in is a real control rather than a hidden button, and every saved record
+records who last touched it.
 
 Only the owner of this GitHub repository can change or remove the website
 itself. Teachers only ever get the public link.
@@ -42,7 +53,15 @@ and nothing is shared. Four steps, about five minutes, all free:
 2. In that sheet: **Extensions → Apps Script**. Delete whatever is in the
    editor and paste the whole of [`backend/Code.gs`](backend/Code.gs). Save.
 3. **Project Settings → Script Properties → Add script property**: name
-   `TECH_CODE`, value = the code you give the lab technicians. Save.
+   `STAFF`, value = this JSON on one line, with codes of your choosing:
+
+   ```json
+   {"mohamed.gamal@isegypt.org":{"code":"CHANGE-ME","role":"admin"},
+    "marina.emad@isegypt.org":{"code":"CHANGE-ME","role":"technician"},
+    "samia.mamdouh@isegypt.org":{"code":"CHANGE-ME","role":"technician"}}
+   ```
+
+   Save. To add or remove a technician later, edit this one property.
 4. **Deploy → New deployment → Web app**. Set *Execute as* **Me** and
    *Who has access* **Anyone**. Deploy, authorise, and copy the
    `https://script.google.com/macros/s/..../exec` URL.
@@ -61,7 +80,7 @@ seconds later. No uploads, no downloads.
 
 Note: *Who has access: Anyone* is what lets teachers write without a Google
 login. The URL is the only thing protecting it, so share it the same way you
-share the page link, and keep `TECH_CODE` to the technicians.
+share the page link, and keep the `STAFF` codes to the three people above.
 
 ## Files
 
@@ -77,7 +96,7 @@ share the page link, and keep `TECH_CODE` to the technicians.
 ### Record fields
 
 `id`, `rev`, `name`, `cat`, `qty`, `unit`, `min`, `location`, `expiry`,
-`notes`, `needed`, `teacher`, `due`, `status`
+`notes`, `needed`, `teacher`, `due`, `status`, `by`
 
 `needed: true` makes a record a teacher request rather than a stock item.
 Every save carries `rev`, so if two people edit the same record at once the

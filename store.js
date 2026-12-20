@@ -27,6 +27,7 @@
     // text/plain keeps this a "simple" request, so the browser sends no
     // preflight — Apps Script web apps cannot answer OPTIONS.
     var payload = JSON.parse(opts.body);
+    payload.email = window.ISELabUser || '';
     payload.code = window.ISELabCode || '';
     return fetch(API, {
       method: 'POST',
@@ -47,7 +48,7 @@
       return Promise.resolve({ ok: true, status: 200, json: function () { return rows; } });
     }
     var rec = JSON.parse(opts.body);
-    if (rec.remove && !window.ISELabCode) {
+    if (rec.remove && !(window.ISELabUser && window.ISELabCode)) {
       return Promise.resolve({ ok: false, status: 403 });
     }
     if (rec.id && !rows.some(function (r) { return r.id === rec.id && r.rev === rec.rev; })) {

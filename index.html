@@ -9,7 +9,7 @@ dialog{color:inherit;border:0;padding:23px;border-radius:18px;width:min(540px,96
 </style><div id="app"></div>
 <div id="lab-bar">
   <span id="lab-info">Loading…</span>
-  <button type="button" id="lab-tech">Lab technician sign in</button>
+  <button type="button" id="lab-tech">Staff sign in</button>
   <button type="button" id="lab-backup" title="Download a JSON backup of everything">Backup</button>
 </div>
 <style>
@@ -32,26 +32,34 @@ body:not([data-tech="yes"]) dialog .danger{display:none}
   var techBtn = document.getElementById('lab-tech');
   var shared = window.ISELabMode === 'shared';
 
-  function setTech(on) {
-    document.body.dataset.tech = on ? 'yes' : 'no';
-    techBtn.textContent = on ? 'Technician mode \u2014 sign out' : 'Lab technician sign in';
+  function setTech(email) {
+    window.ISELabUser = email || '';
+    document.body.dataset.tech = email ? 'yes' : 'no';
+    techBtn.textContent = email
+      ? 'Signed in as ' + email.split('@')[0] + ' \u2014 sign out'
+      : 'Staff sign in';
   }
-  setTech(!!sessionStorage.getItem('ISE-lab-tech'));
 
   techBtn.addEventListener('click', function () {
     if (document.body.dataset.tech === 'yes') {
-      sessionStorage.removeItem('ISE-lab-tech');
+      sessionStorage.removeItem('ISE-lab-email');
+      sessionStorage.removeItem('ISE-lab-code');
       window.ISELabCode = '';
-      setTech(false);
+      setTech('');
       return;
     }
-    var code = prompt('Lab technician code:');
+    var email = prompt('Staff email (lab technician or admin):');
+    if (!email) return;
+    var code = prompt('Your code:');
     if (!code) return;
-    sessionStorage.setItem('ISE-lab-tech', code);
+    sessionStorage.setItem('ISE-lab-email', email.trim().toLowerCase());
+    sessionStorage.setItem('ISE-lab-code', code);
     window.ISELabCode = code;
-    setTech(true);
+    setTech(email.trim().toLowerCase());
   });
-  window.ISELabCode = sessionStorage.getItem('ISE-lab-tech') || '';
+
+  window.ISELabCode = sessionStorage.getItem('ISE-lab-code') || '';
+  setTech(sessionStorage.getItem('ISE-lab-email') || '');
 
   document.getElementById('lab-backup').addEventListener('click', function () {
     window.ISELabFetch('/api/items', {}).then(function (r) {
@@ -75,7 +83,7 @@ body:not([data-tech="yes"]) dialog .danger{display:none}
 
   if (shared) {
     info.textContent = 'Connected to the shared lab database. Everything you add or change is ' +
-      'visible to everyone within 30 seconds. Deleting needs the lab technician code.';
+      'visible to everyone within 30 seconds. Deleting is for the lab technicians and the admin.';
     start();
     return;
   }
